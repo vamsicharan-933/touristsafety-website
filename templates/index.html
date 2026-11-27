@@ -1,0 +1,857 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Tourist Safety System</title>
+
+    <link rel="stylesheet"
+        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #eef2f7;
+            margin: 0;
+            text-align: center;
+        }
+
+        header {
+            background: #17365d;
+            color: white;
+            padding: 25px;
+        }
+
+        .container {
+            max-width: 650px;
+            margin: 30px auto;
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px #ccc;
+        }
+
+        input, select {
+            width: 90%;
+            padding: 13px;
+            margin: 12px 0;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            box-sizing: border-box;
+        }
+
+        button {
+            background: #1769aa;
+            color: white;
+            border: none;
+            padding: 13px 25px;
+            border-radius: 6px;
+            cursor: pointer;
+            margin: 8px;
+        }
+
+        button:hover {
+            background: #104b7a;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        #result, #riskResult, #sosResult {
+            margin-top: 20px;
+            overflow-wrap: anywhere;
+        }
+
+        #qrImage {
+            width: 180px;
+            margin-top: 15px;
+        }
+
+        .success {
+            color: green;
+        }
+
+        #map {
+            height: 350px;
+            width: 100%;
+            margin-top: 20px;
+            border-radius: 10px;
+        }
+
+        #locationStatus {
+            margin-top: 15px;
+            font-weight: bold;
+        }
+
+        .risk-low {
+            color: green;
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .risk-medium {
+            color: orange;
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .risk-high {
+            color: red;
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .hint {
+            color: #555;
+            font-size: 13px;
+        }
+
+        .sos-button {
+            background: #dc2626;
+            color: white;
+            font-size: 22px;
+            font-weight: bold;
+            padding: 20px 55px;
+            border-radius: 50px;
+            margin-top: 15px;
+        }
+
+        .sos-button:hover {
+            background: #991b1b;
+        }
+
+        .sos-success {
+            color: green;
+            font-weight: bold;
+        }
+
+        .tourist-id {
+            font-size: 30px;
+            color: #1769aa;
+            font-weight: bold;
+        }
+
+        a {
+            color: #1769aa;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>Smart Tourist Safety System</h1>
+    <p>AI | Geo-Fencing | Digital ID</p>
+</header>
+
+<!-- TOURIST REGISTRATION -->
+
+<div class="container">
+
+    <h2>Tourist Registration</h2>
+
+    <input type="text" id="name"
+        placeholder="Enter Tourist Name">
+
+    <input type="tel" id="phone"
+        placeholder="Enter Tourist 10 Digit Phone Number"
+        maxlength="10">
+
+    <h3>Emergency Contact Details</h3>
+
+    <input type="text" id="emergencyName"
+        placeholder="Emergency Contact Person Name">
+
+    <input type="tel" id="emergencyPhone"
+        placeholder="Emergency Contact 10 Digit Phone Number"
+        maxlength="10">
+
+    <p class="hint">
+        Please provide a separate emergency contact number
+        with the contact person's permission.
+    </p>
+
+    <br>
+
+    <button id="registerButton" onclick="registerTourist()">
+        Register Tourist
+    </button>
+
+    <div id="result"></div>
+
+    <img id="qrImage" hidden alt="Tourist QR Code">
+
+    <br>
+
+    <a id="downloadQR" hidden download="tourist_qr.png">
+        Download QR Code
+    </a>
+
+</div>
+
+
+<!-- SOS EMERGENCY MODULE -->
+
+<div class="container">
+
+    <h2>Emergency SOS Alert</h2>
+
+    <p>
+        In an emergency, press the SOS button to create
+        an alert with your available GPS location.
+    </p>
+
+    <button
+        id="sosButton"
+        class="sos-button"
+        onclick="sendSOS()"
+        disabled>
+        SOS
+    </button>
+
+    <p class="hint">
+        Register first and start GPS tracking to enable SOS.
+    </p>
+
+    <div id="sosResult"></div>
+
+    <p class="hint">
+        This prototype records alerts in its database.
+        It does not send SMS or notify an emergency control room.
+    </p>
+
+</div>
+
+
+<!-- GEO-FENCING MODULE -->
+
+<div class="container">
+
+    <h2>Tourist Live Location</h2>
+
+    <p>
+        Click below to get your GPS location and start Geo-Fencing.
+    </p>
+
+    <button onclick="startTracking()">
+        Start GPS Tracking
+    </button>
+
+    <div id="locationStatus">
+        Location tracking not started.
+    </div>
+
+    <div id="map"></div>
+
+    <p>Safe Zone Radius: 500 meters</p>
+
+    <p id="distanceStatus"></p>
+
+</div>
+
+
+<!-- AI RISK PREDICTION MODULE -->
+
+<div class="container">
+
+    <h2>AI Tourist Risk Prediction</h2>
+
+    <p>Enter tourist location and environmental details.</p>
+
+    <label>Location Risk (0 - 10)</label>
+
+    <input type="number" id="locationRisk"
+        min="0" max="10"
+        placeholder="Enter location risk">
+
+    <label>Time of Travel</label>
+
+    <select id="night">
+        <option value="0">Day</option>
+        <option value="1">Night</option>
+    </select>
+
+    <label>Crowd Level</label>
+
+    <select id="crowdLevel">
+        <option value="0">Low Crowd</option>
+        <option value="1">Medium Crowd</option>
+        <option value="2">High Crowd</option>
+    </select>
+
+    <label>Previous Incident History (0 - 5)</label>
+
+    <input type="number" id="incidentHistory"
+        min="0" max="5"
+        placeholder="Enter incident history">
+
+    <p class="hint">
+        Location risk: 0 = low risk, 10 = high risk.
+    </p>
+
+    <button onclick="predictRisk()">
+        Predict Tourist Risk
+    </button>
+
+    <div id="riskResult"></div>
+
+</div>
+
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+
+// =====================================
+// CURRENT TOURIST AND GPS DETAILS
+// =====================================
+
+let registeredTouristId = null;
+
+let currentLatitude = null;
+let currentLongitude = null;
+let currentAccuracy = null;
+
+
+// =====================================
+// TOURIST REGISTRATION
+// =====================================
+
+async function registerTourist() {
+
+    const name =
+        document.getElementById("name").value.trim();
+
+    const phone =
+        document.getElementById("phone").value.trim();
+
+    const emergencyName =
+        document.getElementById("emergencyName").value.trim();
+
+    const emergencyPhone =
+        document.getElementById("emergencyPhone").value.trim();
+
+    const result =
+        document.getElementById("result");
+
+    const qrImage =
+        document.getElementById("qrImage");
+
+    const downloadQR =
+        document.getElementById("downloadQR");
+
+    const registerButton =
+        document.getElementById("registerButton");
+
+    if (!name || !phone || !emergencyName || !emergencyPhone) {
+        alert("Please fill all registration details");
+        return;
+    }
+
+    if (!/^\d{10}$/.test(phone)) {
+        alert("Enter a valid 10 digit tourist phone number");
+        return;
+    }
+
+    if (!/^\d{10}$/.test(emergencyPhone)) {
+        alert("Enter a valid 10 digit emergency contact number");
+        return;
+    }
+
+    if (emergencyPhone === phone) {
+        alert("Emergency contact must be a different number");
+        return;
+    }
+
+    registerButton.disabled = true;
+    result.innerHTML = "Registering tourist...";
+
+    qrImage.hidden = true;
+    downloadQR.hidden = true;
+
+    try {
+
+        const response = await fetch("/register", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                name: name,
+                phone: phone,
+                emergency_contact_name: emergencyName,
+                emergency_contact_phone: emergencyPhone
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "Registration failed");
+        }
+
+        // IMPORTANT: Numeric Tourist ID
+        registeredTouristId = data.tourist_id;
+
+        document.getElementById("sosButton").disabled = false;
+
+        result.innerHTML = `
+            <h3 class="success">${data.message}</h3>
+
+            <p>Tourist ID</p>
+            <div class="tourist-id">${data.tourist_id}</div>
+
+            <p><b>Name:</b> ${escapeHTML(data.name)}</p>
+
+            <p><b>Digital ID:</b></p>
+            <p>${escapeHTML(data.digital_id)}</p>
+
+            <p><b>Emergency Contact:</b>
+            ${escapeHTML(data.emergency_contact_name)}</p>
+
+            <p class="success">SOS button enabled.</p>
+        `;
+
+        const qrURL = data.qr_url;
+
+        qrImage.src = qrURL;
+        qrImage.hidden = false;
+
+        downloadQR.href = qrURL;
+        downloadQR.hidden = false;
+
+    } catch (error) {
+
+        registeredTouristId = null;
+
+        document.getElementById("sosButton").disabled = true;
+
+        result.innerHTML =
+            `<p style="color:red">${escapeHTML(error.message)}</p>`;
+
+        qrImage.hidden = true;
+        downloadQR.hidden = true;
+
+    } finally {
+
+        registerButton.disabled = false;
+    }
+}
+
+
+// =====================================
+// SAFE HTML DISPLAY
+// =====================================
+
+function escapeHTML(value) {
+
+    return String(value ?? "").replace(/[&<>"']/g, function(char) {
+        return {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#039;"
+        }[char];
+    });
+}
+
+
+// =====================================
+// SOS EMERGENCY ALERT
+// =====================================
+
+async function sendSOS() {
+
+    if (!registeredTouristId) {
+        alert("Please register the tourist first.");
+        return;
+    }
+
+    if (
+        currentLatitude === null ||
+        currentLongitude === null
+    ) {
+        alert("Please start GPS tracking before sending SOS.");
+        return;
+    }
+
+    const confirmed = confirm(
+        "Are you sure you want to create an SOS emergency alert?"
+    );
+
+    if (!confirmed) {
+        return;
+    }
+
+    const sosButton =
+        document.getElementById("sosButton");
+
+    const sosResult =
+        document.getElementById("sosResult");
+
+    sosButton.disabled = true;
+    sosResult.innerHTML = "Creating SOS alert...";
+
+    try {
+
+        const payload = {
+            tourist_id: registeredTouristId,
+            latitude: currentLatitude,
+            longitude: currentLongitude,
+            accuracy: currentAccuracy
+        };
+
+        const response = await fetch("/sos", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(payload)
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "SOS alert failed");
+        }
+
+        sosResult.innerHTML = `
+            <h3 class="sos-success">
+                SOS Alert Recorded Successfully!
+            </h3>
+
+            <p><b>Alert ID:</b> ${data.alert_id}</p>
+
+            <p><b>Tourist ID:</b> ${data.tourist_id}</p>
+
+            <p><b>Status:</b> ${data.status}</p>
+
+            <p><b>SMS Status:</b> ${data.sms_status}</p>
+
+            <p>
+                <a href="${data.location_link}"
+                   target="_blank"
+                   rel="noopener noreferrer">
+                    View Alert Location
+                </a>
+            </p>
+
+            <p class="hint">
+                Alert saved in database.
+                SMS and admin notification are not configured.
+            </p>
+        `;
+
+    } catch (error) {
+
+        sosResult.innerHTML =
+            `<p style="color:red">${escapeHTML(error.message)}</p>`;
+
+    } finally {
+
+        sosButton.disabled = false;
+    }
+}
+
+
+// =====================================
+// GEO-FENCING MODULE
+// =====================================
+
+let map;
+let touristMarker;
+let safeZone;
+let watchId;
+
+let safeLatitude;
+let safeLongitude;
+
+const SAFE_RADIUS = 500;
+
+
+function calculateDistance(lat1, lon1, lat2, lon2) {
+
+    const R = 6371000;
+
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLon = (lon2 - lon1) * Math.PI / 180;
+
+    const a =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(lat1 * Math.PI / 180) *
+        Math.cos(lat2 * Math.PI / 180) *
+        Math.sin(dLon / 2) ** 2;
+
+    const c =
+        2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+
+    return R * c;
+}
+
+
+function startTracking() {
+
+    if (!navigator.geolocation) {
+
+        document.getElementById("locationStatus").innerText =
+            "Your browser does not support GPS location.";
+
+        return;
+    }
+
+    document.getElementById("locationStatus").innerText =
+        "Getting your GPS location...";
+
+    navigator.geolocation.getCurrentPosition(
+
+        function(position) {
+
+            safeLatitude = position.coords.latitude;
+            safeLongitude = position.coords.longitude;
+
+            currentLatitude = position.coords.latitude;
+            currentLongitude = position.coords.longitude;
+            currentAccuracy = position.coords.accuracy;
+
+            if (!map) {
+
+                map = L.map("map").setView(
+                    [safeLatitude, safeLongitude], 16
+                );
+
+                L.tileLayer(
+                    "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+                    {
+                        attribution: "&copy; OpenStreetMap contributors"
+                    }
+                ).addTo(map);
+
+                touristMarker = L.marker(
+                    [safeLatitude, safeLongitude]
+                ).addTo(map);
+
+                touristMarker
+                    .bindPopup("Tourist Location")
+                    .openPopup();
+
+                safeZone = L.circle(
+                    [safeLatitude, safeLongitude],
+                    {
+                        radius: SAFE_RADIUS,
+                        color: "green",
+                        fillColor: "#2ecc71",
+                        fillOpacity: 0.15
+                    }
+                ).addTo(map);
+
+            } else {
+
+                map.setView([safeLatitude, safeLongitude], 16);
+
+                touristMarker.setLatLng([
+                    safeLatitude,
+                    safeLongitude
+                ]);
+
+                safeZone.setLatLng([
+                    safeLatitude,
+                    safeLongitude
+                ]);
+            }
+
+            document.getElementById("locationStatus").innerText =
+                "GPS tracking started successfully!";
+
+            if (watchId !== undefined) {
+                navigator.geolocation.clearWatch(watchId);
+            }
+
+            watchId = navigator.geolocation.watchPosition(
+
+                function(position) {
+
+                    const lat = position.coords.latitude;
+                    const lon = position.coords.longitude;
+
+                    currentLatitude = lat;
+                    currentLongitude = lon;
+                    currentAccuracy = position.coords.accuracy;
+
+                    touristMarker.setLatLng([lat, lon]);
+
+                    const distance = calculateDistance(
+                        safeLatitude,
+                        safeLongitude,
+                        lat,
+                        lon
+                    );
+
+                    document.getElementById("distanceStatus").innerText =
+                        "Distance from Safe Zone center: " +
+                        Math.round(distance) + " meters";
+
+                    if (distance <= SAFE_RADIUS) {
+
+                        document.getElementById("locationStatus").innerText =
+                            "SAFE: Tourist is inside the Geo-Fence.";
+
+                        safeZone.setStyle({
+                            color: "green"
+                        });
+
+                    } else {
+
+                        document.getElementById("locationStatus").innerText =
+                            "ALERT: Tourist is outside the Geo-Fence!";
+
+                        safeZone.setStyle({
+                            color: "red"
+                        });
+                    }
+                },
+
+                function(error) {
+
+                    document.getElementById("locationStatus").innerText =
+                        "GPS tracking error: " + error.message;
+                },
+
+                {
+                    enableHighAccuracy: true,
+                    maximumAge: 5000,
+                    timeout: 15000
+                }
+            );
+        },
+
+        function(error) {
+
+            document.getElementById("locationStatus").innerText =
+                "Unable to get location: " + error.message;
+        },
+
+        {
+            enableHighAccuracy: true,
+            timeout: 15000
+        }
+    );
+}
+
+
+// =====================================
+// AI MACHINE LEARNING RISK PREDICTION
+// =====================================
+
+async function predictRisk() {
+
+    const locationRisk =
+        document.getElementById("locationRisk").value;
+
+    const night =
+        document.getElementById("night").value;
+
+    const crowdLevel =
+        document.getElementById("crowdLevel").value;
+
+    const incidentHistory =
+        document.getElementById("incidentHistory").value;
+
+    const riskResult =
+        document.getElementById("riskResult");
+
+    if (locationRisk === "" || incidentHistory === "") {
+
+        riskResult.innerHTML =
+            '<p style="color:red">Please fill all fields.</p>';
+
+        return;
+    }
+
+    const locationValue = Number(locationRisk);
+    const incidentValue = Number(incidentHistory);
+
+    if (
+        !Number.isInteger(locationValue) ||
+        locationValue < 0 ||
+        locationValue > 10
+    ) {
+
+        riskResult.innerHTML =
+            '<p style="color:red">Location risk must be 0 to 10.</p>';
+
+        return;
+    }
+
+    if (
+        !Number.isInteger(incidentValue) ||
+        incidentValue < 0 ||
+        incidentValue > 5
+    ) {
+
+        riskResult.innerHTML =
+            '<p style="color:red">Incident history must be 0 to 5.</p>';
+
+        return;
+    }
+
+    riskResult.innerHTML = "<p>Predicting risk...</p>";
+
+    try {
+
+        const response = await fetch("/predict-risk", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                location_risk: locationValue,
+                night: Number(night),
+                crowd_level: Number(crowdLevel),
+                incident_history: incidentValue
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "Prediction failed");
+        }
+
+        const risk = String(data.risk_level).toUpperCase();
+
+        let riskClass = "";
+
+        if (risk === "LOW") {
+            riskClass = "risk-low";
+        } else if (risk === "MEDIUM") {
+            riskClass = "risk-medium";
+        } else if (risk === "HIGH") {
+            riskClass = "risk-high";
+        } else {
+            throw new Error(
+                "Model returned an unexpected risk label: " + risk
+            );
+        }
+
+        riskResult.innerHTML = `
+            <h3>AI Risk Prediction Result</h3>
+            <p class="${riskClass}">${risk} RISK</p>
+            <p>${escapeHTML(data.message)}</p>
+        `;
+
+    } catch (error) {
+
+        riskResult.innerHTML =
+            `<p style="color:red">${escapeHTML(error.message)}</p>`;
+    }
+}
+
+</script>
+
+</body>
+</html>
